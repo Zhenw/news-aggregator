@@ -29,6 +29,11 @@
    "label": "中国股市",
    "color": "#2F6FB5",
    "weight": 0.8
+  },
+  "crypto": {
+   "label": "加密货币",
+   "color": "#F7931A",
+   "weight": 0.9
   }
  },
  "feeds": [
@@ -109,6 +114,16 @@
    "src": "cnstock",
    "name": "财新 (via Google News)",
    "url": "https://news.google.com/rss/search?q=%E8%B4%A2%E6%96%B0+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+  },
+  {
+   "src": "crypto",
+   "name": "Cointelegraph (原站 RSS)",
+   "url": "https://cointelegraph.com/rss"
+  },
+  {
+   "src": "crypto",
+   "name": "CoinDesk (原站 RSS)",
+   "url": "https://www.coindesk.com/arc/outboundfeeds/rss/"
   }
  ],
  "tags": {
