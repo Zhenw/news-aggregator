@@ -528,22 +528,48 @@ IMPACT_SPEC = {
 }
 IMPACT_SPEC = {k: {n: re.compile(v, re.I) for n, v in d.items()} for k, d in IMPACT_SPEC.items()}
 
-def _ev_check(k, title, zh=""):
+def _ev_src(it):
+    """把条目映射为可判断的来源名。中国股市源按 URL 域名区分:cnstock:第一财经 / cnstock:财新 / cnstock:其他。"""
+    if it.get("src") != "cnstock": return it.get("src", "")
+    u = it.get("url", "") or ""
+    if re.search(r"yicai\.com", u): return "cnstock:第一财经"
+    if re.search(r"caixin\.com", u): return "cnstock:财新"
+    return "cnstock:其他"
+
+def _sse_src_ok(src):
+    """上证依据允许的中国股市来源:第一财经、财新(长文类)。src 为条目的来源名(如 '第一财经', '财新')。"""
+    return src in ("cnstock:第一财经", "cnstock:财新")
+
+def _ev_check(k, title, zh="", src=""):
     """返回 (是否可作依据, 强制方向)。强制方向 0 表示沿用模型给的方向。"""
     sp, txt = IMPACT_SPEC[k], title + " " + zh
     strong, macro = bool(sp["strong"].search(txt)), bool(sp["macro"].search(txt))
     if not (strong or macro): return False, 0
+    if k == "SSE" and src.startswith("cnstock") and not _sse_src_ok(src):
+        return False, 0                                # 上证:中国股市源只认第一财经、财新;其他中国来源(证券时报、上证指数搜索等)不作上证依据
     pos, neg = bool(sp["pos"].search(txt)), bool(sp["neg"].search(txt))
     if pos and neg: return False, 0                    # 多空方向词并存:方向不明,不作依据
     if pos or neg: return True, (1 if pos else -1)
     return strong, 0                                   # 没有方向词:只有品种专属词命中才放行
 
 
+# 快讯判断:财联社电报/7x24 类一句话行情播报,不作为影响指数依据;其余来源不受影响
+FLASH_HOST = re.compile(r"cls\.cn|jin10\.com", re.I)
+def _is_flash(it):
+    return bool(FLASH_HOST.search(it.get("url", "") or "")) or bool(re.search(r"财联社电报|7x24", (it.get("desc") or "") + " " + it.get("title", "")))
+
 def make_impact(items, headline, demo=False):
     if demo or not os.environ.get("OPENAI_API_KEY"): return None
     hg = {h["gid"] for h in headline}
-    pool = [it for it in items if NOW - it["dt"] <= timedelta(hours=24) and not LOWV.search(it["title"] + " " + it.get("zh", ""))]
+    pool = [it for it in items if NOW - it["dt"] <= timedelta(hours=24) and not LOWV.search(it["title"] + " " + it.get("zh", ""))
+            and not _is_flash(it)]                                # 快讯类(财联社电报等)只进列表,不进影响指数依据池
     pool.sort(key=lambda it: (it["gid"] not in hg, -it["dt"].timestamp()))
+    seen_key, dedup = set(), []                                   # 去重:标题(去标点)前 14 字相同视为同一事件的转载,只留第一条作为依据池
+    for it in pool:
+        k = re.sub(r"[\W_]+", "", (it.get("zh") or it["title"]).lower())[:14]
+        if k and k in seen_key: continue
+        seen_key.add(k); dedup.append(it)
+    pool = dedup
     picked, used_src = [], {}
     caps = CFG.get("impact_src_caps", {"gov": 8, "cnstock": 15})   # 部委多为例行通知;中国股市条目多且琐碎,各自限额
     for it in pool:
@@ -589,7 +615,7 @@ def make_impact(items, headline, demo=False):
                 except Exception: continue
                 if not (1 <= n <= len(picked)) or n in seen: continue
                 seen.add(n); it = picked[n - 1]
-                ok, fd = _ev_check(k, it["title"], it.get("zh", ""))           # 依据质量过滤:相关性 + 方向
+                ok, fd = _ev_check(k, it["title"], it.get("zh", ""), _ev_src(it))   # 依据质量过滤:相关性 + 方向 + 来源
                 if not ok:
                     dropped += 1; continue
                 ev.append({"g": it["gid"], "d": fd or d, "w": w})
