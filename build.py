@@ -618,7 +618,7 @@ def make_impact(items, headline, demo=False):
                 ok, fd = _ev_check(k, it["title"], it.get("zh", ""), _ev_src(it))   # 依据质量过滤:相关性 + 方向 + 来源
                 if not ok:
                     dropped += 1; continue
-                ev.append({"g": it["gid"], "d": fd or d, "w": w})
+                ev.append({"g": it["gid"], "d": fd or d, "w": (1 if k == "SSE" else w), "weak": k == "SSE"})
             ev = ev[:4]
             res[k] = _impact_fix(sc, ev, zh, en, zh_name, en_name, k, dropped)
         sz, se = str(j.get("summary_zh", "")).strip(), str(j.get("summary_en", "")).strip()
@@ -648,11 +648,12 @@ def make_impact(items, headline, demo=False):
         pool_ev = [(g, f) for g, f in freq.items() if f["n"] >= 2] if m >= 3 else []
         if not pool_ev: pool_ev = list(freq.items())
         pool_ev.sort(key=lambda gf: (-gf[1]["n"], -gf[1]["w"]))
-        ev = [{"g": g, "d": 1 if f["d"] > 0 else -1, "w": max(1, min(3, round(f["w"] / f["n"])))} for g, f in pool_ev[:4]] if med != 0 else []
+        ev = [{"g": g, "d": 1 if f["d"] > 0 else -1, "w": (1 if k == "SSE" else max(1, min(3, round(f["w"] / f["n"]))))} for g, f in pool_ev[:4]] if med != 0 else []
         pick = next((x for x in agree if x["score"] == med and x["zh"]), None) or next((x for x in agree if x["zh"]), None) or rs[0]
         fixed = _impact_fix(med, ev, pick["zh"], pick["en"], zh_name, en_name, k, 0)
         fixed["runs"] = m; fixed["agree"] = len(agree)
         fixed["weak"] = bool(fixed["score"] != 0 and (len(fixed["ev"]) <= 1 or len(agree) * 3 < m * 2))   # 只有一条依据,或不到 2/3 的运行一致
+        if k == "SSE" and fixed["ev"]: fixed["weak"] = True          # 上证依据来自第一财经/财新标题,统一标为弱依据(放在最后,不被覆盖)
         res.append(fixed)
     base = runs[0]
     print("[impact] %d runs, spread %s" % (len(runs), {x["k"]: sorted(r[0][x["k"]]["score"] for r in runs) for x in res}))
