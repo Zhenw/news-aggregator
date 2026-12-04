@@ -554,7 +554,9 @@ def _ev_check(k, title, zh="", src=""):
 
 
 # 快讯判断:财联社电报/7x24 类一句话行情播报,不作为影响指数依据;其余来源不受影响
-FLASH_HOST = re.compile(r"cls\.cn|jin10\.com", re.I)
+FLASH_HOST = re.compile(r"cls\.cn|jin10\.com|/7x24/", re.I)   # 快讯:财联社、金十、新浪 7x24
+_SSE_WINDOW = timedelta(hours=3)                                   # 上证兜底只用最近 3 小时内的条目(开盘播报、昨日统计不参与)
+_SSE_INDEX = re.compile(r"上证指数|沪指|上证综指|沪深两市|两市|A股收|A股开盘|A股三大指数|三大指数|大盘")   # 必须指向指数/大盘,排除个股与美股
 _SSE_ASHARE = re.compile(r"上证|沪指|沪深|深证|创业板|科创板|A股|北向资金|三大指数|大盘|股指")
 _CN_POS_RE, _CN_NEG_RE = re.compile(_CN_POS), re.compile(_CN_NEG)
 def _src_url(it):
@@ -674,11 +676,13 @@ def make_impact(items, headline, demo=False):
             flash = _is_flash(it)
             if flash:                                   # 快讯:只认标题里同时含 A 股专属词和方向词的一句话播报
                 t = it["title"] + " " + it.get("zh", "")
+                if NOW - it["dt"] > _SSE_WINDOW or not _SSE_INDEX.search(t): continue
                 if not (_SSE_ASHARE.search(t) and (_CN_POS_RE.search(t) or _CN_NEG_RE.search(t))): continue
                 if _CN_POS_RE.search(t) and _CN_NEG_RE.search(t): continue   # 涨跌并存:方向不明
                 fd = 1 if _CN_POS_RE.search(t) else -1
                 ok = True
             else:
+                if NOW - it["dt"] > _SSE_WINDOW or not _SSE_INDEX.search(it["title"] + " " + it.get("zh", "")): continue
                 ok, fd = _ev_check("SSE", it["title"], it.get("zh", ""), _ev_src(it))
                 if not (ok and fd != 0 and _sse_src_ok(_ev_src(it))): continue
             base_t = re.sub(r"\s*(财联社电报|第一财经|财新|新浪财经|7x24|\|.*)$", "", (it.get("zh") or it["title"]))   # 去掉末尾来源后缀再判重
@@ -688,7 +692,7 @@ def make_impact(items, headline, demo=False):
             votes.append((fd, it))
         print("[impact-diag] SSE fallback candidates=%d" % len(votes))
         up = sum(1 for d_, _ in votes if d_ > 0); dn = sum(1 for d_, _ in votes if d_ < 0)
-        if up == dn or not votes: continue                       # 多空持平或没有标题:保持 0
+        if len(votes) < 2 or up == dn: continue                  # 候选不足 2 条或多空持平:保持 0,宁可不给分也不给错的分
         sign = 1 if up > dn else -1
         picked_v = [it for d_, it in votes if d_ == sign][:3]
         x["score"] = sign
