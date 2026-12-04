@@ -555,6 +555,8 @@ def _ev_check(k, title, zh="", src=""):
 
 # 快讯判断:财联社电报/7x24 类一句话行情播报,不作为影响指数依据;其余来源不受影响
 FLASH_HOST = re.compile(r"cls\.cn|jin10\.com", re.I)
+_SSE_ASHARE = re.compile(r"上证|沪指|沪深|深证|创业板|科创板|A股|北向资金|三大指数|大盘|股指")
+_CN_POS_RE, _CN_NEG_RE = re.compile(_CN_POS), re.compile(_CN_NEG)
 def _is_flash(it):
     return bool(FLASH_HOST.search(it.get("url", "") or "")) or bool(re.search(r"财联社电报|7x24", (it.get("desc") or "") + " " + it.get("title", "")))
 
@@ -562,7 +564,7 @@ def make_impact(items, headline, demo=False):
     if demo or not os.environ.get("OPENAI_API_KEY"): return None
     hg = {h["gid"] for h in headline}
     pool = [it for it in items if NOW - it["dt"] <= timedelta(hours=24) and not LOWV.search(it["title"] + " " + it.get("zh", ""))
-            and not _is_flash(it)]                                # 快讯类(财联社电报等)只进列表,不进影响指数依据池
+            ]                                                     # 快讯类(财联社电报等)保留在池中:其他品种仍按依据规则过滤;上证兜底可单独采用快讯
     pool.sort(key=lambda it: (it["gid"] not in hg, -it["dt"].timestamp()))
     seen_key, dedup = set(), []                                   # 去重:标题(去标点)前 14 字相同视为同一事件的转载,只留第一条作为依据池
     for it in pool:
@@ -659,12 +661,24 @@ def make_impact(items, headline, demo=False):
     # 上证规则兜底:模型没有给出依据(分数为 0)时,由规则根据第一财经/财新的 A 股标题给 ±1 弱分数
     for x in res:
         if x["k"] != "SSE" or x["score"] != 0 or x["ev"]: continue
-        votes = []
+        votes, seen_v = [], set()
         for it in pool:
             if it.get("src") != "cnstock": continue
-            ok, fd = _ev_check("SSE", it["title"], it.get("zh", ""), _ev_src(it))
-            if ok and fd != 0 and _sse_src_ok(_ev_src(it)):
-                votes.append((fd, it))
+            flash = _is_flash(it)
+            if flash:                                   # 快讯:只认标题里同时含 A 股专属词和方向词的一句话播报
+                t = it["title"] + " " + it.get("zh", "")
+                if not (_SSE_ASHARE.search(t) and (_CN_POS_RE.search(t) or _CN_NEG_RE.search(t))): continue
+                if _CN_POS_RE.search(t) and _CN_NEG_RE.search(t): continue   # 涨跌并存:方向不明
+                fd = 1 if _CN_POS_RE.search(t) else -1
+                ok = True
+            else:
+                ok, fd = _ev_check("SSE", it["title"], it.get("zh", ""), _ev_src(it))
+                if not (ok and fd != 0 and _sse_src_ok(_ev_src(it))): continue
+            base_t = re.sub(r"\s*(财联社电报|第一财经|财新|新浪财经|7x24|\|.*)$", "", (it.get("zh") or it["title"]))   # 去掉末尾来源后缀再判重
+            k_v = re.sub(r"[\W_]+", "", base_t.lower())[:14]
+            if k_v in seen_v: continue                  # 同一事件的转载/快讯重复只计一次
+            seen_v.add(k_v)
+            votes.append((fd, it))
         up = sum(1 for d_, _ in votes if d_ > 0); dn = sum(1 for d_, _ in votes if d_ < 0)
         if up == dn or not votes: continue                       # 多空持平或没有标题:保持 0
         sign = 1 if up > dn else -1
@@ -672,8 +686,9 @@ def make_impact(items, headline, demo=False):
         x["score"] = sign
         x["ev"] = [{"g": it["gid"], "d": sign, "w": 1, "weak": True} for it in picked_v]
         x["weak"] = True
-        x["zh"] = "规则依据:第一财经/财新 A 股标题方向一致(%d 条)" % len(picked_v)
-        x["en"] = "Rule-based: %d Yicai/Caixin A-share headlines agree" % len(picked_v)
+        n_flash = sum(1 for it in picked_v if _is_flash(it))
+        x["zh"] = "规则依据:A 股标题方向一致(%d 条,其中快讯 %d 条)" % (len(picked_v), n_flash)
+        x["en"] = "Rule-based: %d A-share headlines agree (%d flash)" % (len(picked_v), n_flash)
     print("[impact] %d runs, spread %s" % (len(runs), {x["k"]: sorted(r[0][x["k"]]["score"] for r in runs) for x in res}))
     return {"built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(picked), "items": res, "runs": len(runs), "summary": base[1], "summary_en": base[2]}
 
