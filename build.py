@@ -658,6 +658,9 @@ def make_impact(items, headline, demo=False):
         if k == "SSE" and fixed["ev"]: fixed["weak"] = True          # 上证依据来自第一财经/财新标题,统一标为弱依据(放在最后,不被覆盖)
         res.append(fixed)
     base = runs[0]
+    _sse_r = next((x for x in res if x["k"] == "SSE"), None)
+    print("[impact-diag] pool=%d flash_in_pool=%d sse_score=%s sse_ev=%d" % (
+        len(pool), sum(1 for it in pool if _is_flash(it)), _sse_r and _sse_r["score"], len(_sse_r["ev"]) if _sse_r else -1))
     # 上证规则兜底:模型没有给出依据(分数为 0)时,由规则根据第一财经/财新的 A 股标题给 ±1 弱分数
     for x in res:
         if x["k"] != "SSE" or x["score"] != 0 or x["ev"]: continue
@@ -679,6 +682,7 @@ def make_impact(items, headline, demo=False):
             if k_v in seen_v: continue                  # 同一事件的转载/快讯重复只计一次
             seen_v.add(k_v)
             votes.append((fd, it))
+        print("[impact-diag] SSE fallback candidates=%d" % len(votes))
         up = sum(1 for d_, _ in votes if d_ > 0); dn = sum(1 for d_, _ in votes if d_ < 0)
         if up == dn or not votes: continue                       # 多空持平或没有标题:保持 0
         sign = 1 if up > dn else -1
