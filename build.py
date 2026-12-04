@@ -531,7 +531,7 @@ IMPACT_SPEC = {k: {n: re.compile(v, re.I) for n, v in d.items()} for k, d in IMP
 def _ev_src(it):
     """把条目映射为可判断的来源名。中国股市源按 URL 域名区分:cnstock:第一财经 / cnstock:财新 / cnstock:其他。"""
     if it.get("src") != "cnstock": return it.get("src", "")
-    u = it.get("url", "") or ""
+    u = _src_url(it)
     if re.search(r"yicai\.com", u): return "cnstock:第一财经"
     if re.search(r"caixin\.com", u): return "cnstock:财新"
     return "cnstock:其他"
@@ -557,8 +557,12 @@ def _ev_check(k, title, zh="", src=""):
 FLASH_HOST = re.compile(r"cls\.cn|jin10\.com", re.I)
 _SSE_ASHARE = re.compile(r"上证|沪指|沪深|深证|创业板|科创板|A股|北向资金|三大指数|大盘|股指")
 _CN_POS_RE, _CN_NEG_RE = re.compile(_CN_POS), re.compile(_CN_NEG)
+def _src_url(it):
+    """真实原文地址:resolve_links 把 Google News 跳转解析到 it['link'],判断来源/快讯必须用它,而不是跳转链接 it['url']。"""
+    return it.get("link") or it.get("url") or ""
+
 def _is_flash(it):
-    return bool(FLASH_HOST.search(it.get("url", "") or "")) or bool(re.search(r"财联社电报|7x24", (it.get("desc") or "") + " " + it.get("title", "")))
+    return bool(FLASH_HOST.search(_src_url(it))) or bool(re.search(r"财联社电报|7x24", (it.get("desc") or "") + " " + it.get("title", "")))
 
 def make_impact(items, headline, demo=False):
     if demo or not os.environ.get("OPENAI_API_KEY"): return None
