@@ -78,8 +78,28 @@ def _fetch_jin10(feed):
         out.append({"src": feed["src"], "dept": feed.get("dept", ""), "title": title, "url": link, "dt": dt, "desc": text})
     return out
 
+def _fetch_eastmoney(feed):
+    """东方财富快讯:接口返回 `var ajaxResult={... LivesList:[...]}`。showtime 为北京时间,不再换算。"""
+    req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        raw = r.read().decode("utf-8", "replace")
+    i = raw.find("["); j = raw.rfind("]")
+    if i < 0 or j <= i: raise RuntimeError("东方财富返回格式异常")
+    arr = json.loads(raw[i:j + 1])
+    out = []
+    for x in arr:
+        title = re.sub(r"<[^>]+>", "", (x.get("title") or "")).strip()
+        if not title: continue
+        try: dt = datetime.strptime(x.get("showtime", ""), "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ)
+        except Exception: continue
+        link = x.get("url_w") or ""
+        if not link: continue
+        out.append({"src": feed["src"], "dept": feed.get("dept", ""), "title": title[:80], "url": link, "dt": dt, "desc": (x.get("digest") or "")[:200], "flash": True})   # 快讯式播报,归入快讯分支
+    return out
+
 def fetch_feed(feed):
-    if "jin10.com" in feed["url"]: return _fetch_jin10(feed)     # 金十快讯走 JSON 分支,其余源仍走 RSS
+    if "jin10.com" in feed["url"]: return _fetch_jin10(feed)     # 金十快讯走 JSON 分支
+    if "eastmoney.com" in feed["url"]: return _fetch_eastmoney(feed)   # 东方财富快讯走 JSON 分支,其余源仍走 RSS
     req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=20) as r:
         root = ET.fromstring(r.read())
@@ -601,7 +621,7 @@ def _src_url(it):
     return it.get("link") or it.get("url") or ""
 
 def _is_flash(it):
-    return bool(FLASH_HOST.search(_src_url(it))) or bool(re.search(r"财联社电报|7x24", (it.get("desc") or "") + " " + it.get("title", "")))
+    return bool(it.get("flash")) or bool(FLASH_HOST.search(_src_url(it))) or bool(re.search(r"财联社电报|7x24", (it.get("desc") or "") + " " + it.get("title", "")))
 
 def make_impact(items, headline, demo=False):
     if demo or not os.environ.get("OPENAI_API_KEY"): return None

@@ -129,6 +129,11 @@
       "src": "cnstock",
       "name": "金十快讯",
       "url": "https://www.jin10.com/flash_newest.js"
+    },
+    {
+      "src": "cnstock",
+      "name": "东方财富快讯",
+      "url": "https://newsapi.eastmoney.com/kuaixun/v1/getlist_102_ajaxResult_50_1_.html"
     }
   ],
   "tags": {
