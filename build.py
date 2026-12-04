@@ -526,8 +526,8 @@ _EQ_NEG = (r"tariffs?\s+(?:hikes?|raise\w*|threats?|target\w*|levies|plans?|on|a
 _EQ_POS = (r"\brall(?:y|ies|ied)\b|rebound\w*|bounce\w*|\bgains?\b|record high|\bsurge[sd]?\b|\bsoar\w*|rate cuts?|cuts? rates|dovish|truce|trade (?:deal|pact|agreement)|stimulus|easing"
            r"|tariff (?:cut|relief|exemption)|not as dire|lifts? (?:sanctions|curbs|restrictions)|eases? (?:sanctions|curbs|export)|removed? from (?:the )?(?:sanctions|entity) list"
            r"|反弹|大涨|降息|刺激|停战|贸易协议|宽松|鸽派|降低关税|取消关税|移出|解除|豁免|放宽|取消制裁")
-_CN_POS = r"齐涨|涨停|收涨|领涨|大涨|上涨|上扬|走高|高开|反弹|飙升|拉升|涨\d|流入|净流入|利好|降准|降息|宽松|提振|政策支持|扶持"
-_CN_NEG = r"齐跌|跌停|收跌|领跌|大跌|暴跌|下跌|下挫|走低|低开|回落|跌\d|流出|净流出|抛售|利空|收紧|制裁"
+_CN_POS = r"齐涨|涨停|收涨|领涨|大涨|上涨|上扬|走高|反弹|飙升|拉升|涨\d|流入|净流入|利好|降准|降息|宽松|提振|政策支持|扶持"
+_CN_NEG = r"齐跌|跌停|收跌|领跌|大跌|暴跌|下跌|下挫|走低|低开|回落|跌\d|流出|净流出|抛售|利空|收紧|制裁|失守|跌超|跳水|跌破|收绿|下沉|下行|下滑"
 _CHINA = r"hong kong|hang seng|china|chinese|beijing|\bxi\b|yuan|renminbi|alibaba|tencent|xiaomi|byd|huawei|港股|恒生|中国|北京|人民币|阿里|腾讯|华为"
 IMPACT_SPEC = {
     "USOIL": dict(strong=r"\boil\b|crude|\bopec\b|brent|\bwti\b|refiner|gasoline|diesel|pipeline|tanker|原油|石油|油价|炼油|油轮|欧佩克",
