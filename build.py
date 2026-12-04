@@ -56,7 +56,30 @@ def parse_dt(s):
 
 def strip_ns(tag): return tag.split("}", 1)[-1]
 
+def _fetch_jin10(feed):
+    """金十快讯:接口返回 `var newest = [...]` 的 JS 包裹 JSON。转成与 RSS 相同的条目格式。
+    快讯正文在 data.content;链接放 data.source_link(通常为空),此时用金十快讯页兜底,保证条目可被识别为快讯。"""
+    req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        raw = r.read().decode("utf-8", "replace")
+    i = raw.find("["); j = raw.rfind("]")
+    if i < 0 or j <= i: raise RuntimeError("金十返回格式异常")
+    arr = json.loads(raw[i:j + 1])
+    out = []
+    for x in arr:
+        d = x.get("data") or {}
+        text = (d.get("title") or d.get("content") or "").strip()
+        if not text: continue
+        text = re.sub(r"<[^>]+>", "", text)
+        try: dt = datetime.strptime(x.get("time", ""), "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ)   # 金十时间已是北京时间,不能再按 UTC 换算
+        except Exception: continue
+        link = d.get("source_link") or ("https://www.jin10.com/flash?id=" + str(x.get("id", "")))
+        title = text if len(text) <= 80 else text[:80]
+        out.append({"src": feed["src"], "dept": feed.get("dept", ""), "title": title, "url": link, "dt": dt, "desc": text})
+    return out
+
 def fetch_feed(feed):
+    if "jin10.com" in feed["url"]: return _fetch_jin10(feed)     # 金十快讯走 JSON 分支,其余源仍走 RSS
     req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=20) as r:
         root = ET.fromstring(r.read())

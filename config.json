@@ -1,400 +1,405 @@
 {
- "timezone_offset_hours": 8,
- "headline_top_n": 10,
- "headline_window_hours": 24,
- "keep_hours": 72,
- "similar_threshold": 0.35,
- "sources": {
-  "reuters": {
-   "label": "Reuters",
-   "color": "#E8722D",
-   "weight": 1.0
+  "timezone_offset_hours": 8,
+  "headline_top_n": 10,
+  "headline_window_hours": 24,
+  "keep_hours": 72,
+  "similar_threshold": 0.35,
+  "sources": {
+    "reuters": {
+      "label": "Reuters",
+      "color": "#E8722D",
+      "weight": 1.0
+    },
+    "bloomberg": {
+      "label": "Bloomberg",
+      "color": "#C9184A",
+      "weight": 1.0
+    },
+    "gov": {
+      "label": "部委",
+      "color": "#1D9E75",
+      "weight": 0.9
+    },
+    "other": {
+      "label": "BBC",
+      "color": "#6d6c66",
+      "weight": 0.6
+    },
+    "cnstock": {
+      "label": "中国股市",
+      "color": "#2F6FB5",
+      "weight": 0.8
+    },
+    "crypto": {
+      "label": "加密货币",
+      "color": "#F7931A",
+      "weight": 0.9
+    }
   },
-  "bloomberg": {
-   "label": "Bloomberg",
-   "color": "#C9184A",
-   "weight": 1.0
+  "feeds": [
+    {
+      "src": "reuters",
+      "name": "Reuters (via Google News)",
+      "url": "https://news.google.com/rss/search?q=site:reuters.com+when:1d&hl=en-US&gl=US&ceid=US:en"
+    },
+    {
+      "src": "gov",
+      "dept": "财政部",
+      "name": "财政部 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=site:mof.gov.cn+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "gov",
+      "dept": "商务部",
+      "name": "商务部 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=site:mofcom.gov.cn+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "gov",
+      "dept": "外交部",
+      "name": "外交部 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=site:mfa.gov.cn+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "other",
+      "name": "BBC Business",
+      "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
+    },
+    {
+      "src": "bloomberg",
+      "name": "Bloomberg markets (官方 RSS,自带摘要)",
+      "url": "https://feeds.bloomberg.com/markets/news.rss"
+    },
+    {
+      "src": "bloomberg",
+      "name": "Bloomberg politics (官方 RSS,自带摘要)",
+      "url": "https://feeds.bloomberg.com/politics/news.rss"
+    },
+    {
+      "src": "bloomberg",
+      "name": "Bloomberg technology (官方 RSS,自带摘要)",
+      "url": "https://feeds.bloomberg.com/technology/news.rss"
+    },
+    {
+      "src": "bloomberg",
+      "name": "Bloomberg business (官方 RSS,自带摘要)",
+      "url": "https://feeds.bloomberg.com/business/news.rss"
+    },
+    {
+      "src": "bloomberg",
+      "name": "Bloomberg economics (官方 RSS,自带摘要)",
+      "url": "https://feeds.bloomberg.com/economics/news.rss"
+    },
+    {
+      "src": "cnstock",
+      "name": "上证指数 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=%E4%B8%8A%E8%AF%81%E6%8C%87%E6%95%B0+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "cnstock",
+      "name": "证券时报 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=%E8%AF%81%E5%88%B8%E6%97%B6%E6%8A%A5+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "cnstock",
+      "name": "财联社 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=%E8%B4%A2%E8%81%94%E7%A4%BE+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "cnstock",
+      "name": "第一财经 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=%E7%AC%AC%E4%B8%80%E8%B4%A2%E7%BB%8F+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "cnstock",
+      "name": "财新 (via Google News)",
+      "url": "https://news.google.com/rss/search?q=%E8%B4%A2%E6%96%B0+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "src": "crypto",
+      "name": "Cointelegraph (原站 RSS)",
+      "url": "https://cointelegraph.com/rss"
+    },
+    {
+      "src": "crypto",
+      "name": "CoinDesk (原站 RSS)",
+      "url": "https://www.coindesk.com/arc/outboundfeeds/rss/"
+    },
+    {
+      "src": "cnstock",
+      "name": "金十快讯",
+      "url": "https://www.jin10.com/flash_newest.js"
+    }
+  ],
+  "tags": {
+    "美国": {
+      "color": "#378ADD",
+      "kw": [
+        "u.s.",
+        "us ",
+        "america",
+        "washington",
+        "trump",
+        "white house",
+        "美国",
+        "白宫",
+        "特朗普"
+      ]
+    },
+    "中国": {
+      "color": "#E24B4A",
+      "kw": [
+        "china",
+        "chinese",
+        "beijing",
+        "hong kong",
+        "中国",
+        "北京",
+        "香港",
+        "人民币"
+      ]
+    },
+    "股市": {
+      "color": "#B5482E",
+      "kw": [
+        "stock",
+        "shares",
+        "equities",
+        "nasdaq",
+        "s&p",
+        "dow",
+        "股",
+        "指数"
+      ]
+    },
+    "市场": {
+      "color": "#1D9E75",
+      "kw": [
+        "market",
+        "bond",
+        "yield",
+        "currency",
+        "dollar",
+        "债",
+        "汇率",
+        "市场"
+      ]
+    },
+    "能源": {
+      "color": "#EF9F27",
+      "kw": [
+        "oil",
+        "gas",
+        "opec",
+        "energy",
+        "refinery",
+        "原油",
+        "天然气",
+        "能源"
+      ]
+    },
+    "大宗商品": {
+      "color": "#BA7517",
+      "kw": [
+        "copper",
+        "soy",
+        "wheat",
+        "commodit",
+        "iron ore",
+        "大豆",
+        "铜",
+        "铁矿"
+      ]
+    },
+    "黄金": {
+      "color": "#BA7517",
+      "kw": [
+        "gold",
+        "黄金"
+      ]
+    },
+    "政策": {
+      "color": "#534AB7",
+      "kw": [
+        "policy",
+        "regulat",
+        "law",
+        "tariff",
+        "sanction",
+        "政策",
+        "办法",
+        "通知",
+        "规定"
+      ]
+    },
+    "财报": {
+      "color": "#D85A30",
+      "kw": [
+        "earnings",
+        "profit",
+        "revenue",
+        "quarter",
+        "财报",
+        "营收",
+        "利润"
+      ]
+    },
+    "宏观": {
+      "color": "#185FA5",
+      "kw": [
+        "inflation",
+        "gdp",
+        "imf",
+        "economy",
+        "recession",
+        "cpi",
+        "通胀",
+        "经济",
+        "宏观"
+      ]
+    },
+    "美联储": {
+      "color": "#7F77DD",
+      "kw": [
+        "fed ",
+        "federal reserve",
+        "powell",
+        "rate cut",
+        "美联储",
+        "降息",
+        "加息"
+      ]
+    },
+    "地缘": {
+      "color": "#A32D2D",
+      "kw": [
+        "war",
+        "drone",
+        "ukraine",
+        "russia",
+        "israel",
+        "gaza",
+        "missile",
+        "战争",
+        "冲突",
+        "无人机"
+      ]
+    },
+    "人工智能": {
+      "color": "#0F6E56",
+      "kw": [
+        " ai ",
+        "artificial intelligence",
+        "openai",
+        "nvidia",
+        "chip",
+        "人工智能",
+        "大模型",
+        "芯片"
+      ]
+    },
+    "科技": {
+      "color": "#378ADD",
+      "kw": [
+        "tech",
+        "software",
+        "amazon",
+        "apple",
+        "google",
+        "microsoft",
+        "科技",
+        "互联网"
+      ]
+    },
+    "楼市": {
+      "color": "#177E70",
+      "kw": [
+        "housing",
+        "property",
+        "real estate",
+        "mortgage",
+        "楼市",
+        "房地产",
+        "房价"
+      ]
+    }
   },
-  "gov": {
-   "label": "部委",
-   "color": "#1D9E75",
-   "weight": 0.9
+  "other_tag": {
+    "name": "其他",
+    "color": "#8F6A00"
   },
-  "other": {
-   "label": "BBC",
-   "color": "#6d6c66",
-   "weight": 0.6
+  "headline_max_per_source": {
+    "gov": 3,
+    "default": 5
   },
-  "cnstock": {
-   "label": "中国股市",
-   "color": "#2F6FB5",
-   "weight": 0.8
+  "junk_title_regex": "^(图说|图解|商务预报|商务要闻|要闻|公告|通知|更多|首页)$|\\(Podcast\\)",
+  "low_value_regex": "例行记者会|商务预报|图说|图解|工作动态",
+  "low_value_factor": 0.5,
+  "desc_feeds": [
+    "https://feeds.bloomberg.com/markets/news.rss",
+    "https://feeds.bloomberg.com/politics/news.rss",
+    "https://feeds.bloomberg.com/technology/news.rss",
+    "https://feeds.bloomberg.com/business/news.rss",
+    "https://feeds.bloomberg.com/economics/news.rss"
+  ],
+  "alt_feeds": [
+    {
+      "name": "BBC",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    {
+      "name": "BBC",
+      "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
+    },
+    {
+      "name": "卫报",
+      "url": "https://www.theguardian.com/world/rss"
+    },
+    {
+      "name": "卫报",
+      "url": "https://www.theguardian.com/business/rss"
+    },
+    {
+      "name": "CNBC",
+      "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"
+    },
+    {
+      "name": "纽约时报",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    {
+      "name": "纽约时报",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"
+    },
+    {
+      "name": "卫报",
+      "url": "https://www.theguardian.com/us-news/rss"
+    },
+    {
+      "name": "BBC",
+      "url": "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"
+    },
+    {
+      "name": "CNBC",
+      "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"
+    }
+  ],
+  "alt_match_hi": 0.3,
+  "alt_match_lo": 0.2,
+  "verify_model": "Qwen/Qwen3-8B",
+  "impact_model": "Qwen/Qwen3-8B",
+  "impact_max_items": 70,
+  "dept_en": {
+    "财政部": "the Ministry of Finance",
+    "商务部": "the Ministry of Commerce",
+    "外交部": "the Ministry of Foreign Affairs"
   },
-  "crypto": {
-   "label": "加密货币",
-   "color": "#F7931A",
-   "weight": 0.9
-  }
- },
- "feeds": [
-  {
-   "src": "reuters",
-   "name": "Reuters (via Google News)",
-   "url": "https://news.google.com/rss/search?q=site:reuters.com+when:1d&hl=en-US&gl=US&ceid=US:en"
-  },
-  {
-   "src": "gov",
-   "dept": "财政部",
-   "name": "财政部 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=site:mof.gov.cn+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "gov",
-   "dept": "商务部",
-   "name": "商务部 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=site:mofcom.gov.cn+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "gov",
-   "dept": "外交部",
-   "name": "外交部 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=site:mfa.gov.cn+when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "other",
-   "name": "BBC Business",
-   "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
-  },
-  {
-   "src": "bloomberg",
-   "name": "Bloomberg markets (官方 RSS,自带摘要)",
-   "url": "https://feeds.bloomberg.com/markets/news.rss"
-  },
-  {
-   "src": "bloomberg",
-   "name": "Bloomberg politics (官方 RSS,自带摘要)",
-   "url": "https://feeds.bloomberg.com/politics/news.rss"
-  },
-  {
-   "src": "bloomberg",
-   "name": "Bloomberg technology (官方 RSS,自带摘要)",
-   "url": "https://feeds.bloomberg.com/technology/news.rss"
-  },
-  {
-   "src": "bloomberg",
-   "name": "Bloomberg business (官方 RSS,自带摘要)",
-   "url": "https://feeds.bloomberg.com/business/news.rss"
-  },
-  {
-   "src": "bloomberg",
-   "name": "Bloomberg economics (官方 RSS,自带摘要)",
-   "url": "https://feeds.bloomberg.com/economics/news.rss"
-  },
-  {
-   "src": "cnstock",
-   "name": "上证指数 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=%E4%B8%8A%E8%AF%81%E6%8C%87%E6%95%B0+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "cnstock",
-   "name": "证券时报 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=%E8%AF%81%E5%88%B8%E6%97%B6%E6%8A%A5+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "cnstock",
-   "name": "财联社 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=%E8%B4%A2%E8%81%94%E7%A4%BE+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "cnstock",
-   "name": "第一财经 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=%E7%AC%AC%E4%B8%80%E8%B4%A2%E7%BB%8F+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "cnstock",
-   "name": "财新 (via Google News)",
-   "url": "https://news.google.com/rss/search?q=%E8%B4%A2%E6%96%B0+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-  },
-  {
-   "src": "crypto",
-   "name": "Cointelegraph (原站 RSS)",
-   "url": "https://cointelegraph.com/rss"
-  },
-  {
-   "src": "crypto",
-   "name": "CoinDesk (原站 RSS)",
-   "url": "https://www.coindesk.com/arc/outboundfeeds/rss/"
-  }
- ],
- "tags": {
-  "美国": {
-   "color": "#378ADD",
-   "kw": [
-    "u.s.",
-    "us ",
-    "america",
-    "washington",
-    "trump",
-    "white house",
-    "美国",
-    "白宫",
-    "特朗普"
-   ]
-  },
-  "中国": {
-   "color": "#E24B4A",
-   "kw": [
-    "china",
-    "chinese",
-    "beijing",
-    "hong kong",
-    "中国",
-    "北京",
-    "香港",
-    "人民币"
-   ]
-  },
-  "股市": {
-   "color": "#B5482E",
-   "kw": [
-    "stock",
-    "shares",
-    "equities",
-    "nasdaq",
-    "s&p",
-    "dow",
-    "股",
-    "指数"
-   ]
-  },
-  "市场": {
-   "color": "#1D9E75",
-   "kw": [
-    "market",
-    "bond",
-    "yield",
-    "currency",
-    "dollar",
-    "债",
-    "汇率",
-    "市场"
-   ]
-  },
-  "能源": {
-   "color": "#EF9F27",
-   "kw": [
-    "oil",
-    "gas",
-    "opec",
-    "energy",
-    "refinery",
-    "原油",
-    "天然气",
-    "能源"
-   ]
-  },
-  "大宗商品": {
-   "color": "#BA7517",
-   "kw": [
-    "copper",
-    "soy",
-    "wheat",
-    "commodit",
-    "iron ore",
-    "大豆",
-    "铜",
-    "铁矿"
-   ]
-  },
-  "黄金": {
-   "color": "#BA7517",
-   "kw": [
-    "gold",
-    "黄金"
-   ]
-  },
-  "政策": {
-   "color": "#534AB7",
-   "kw": [
-    "policy",
-    "regulat",
-    "law",
-    "tariff",
-    "sanction",
-    "政策",
-    "办法",
-    "通知",
-    "规定"
-   ]
-  },
-  "财报": {
-   "color": "#D85A30",
-   "kw": [
-    "earnings",
-    "profit",
-    "revenue",
-    "quarter",
-    "财报",
-    "营收",
-    "利润"
-   ]
-  },
-  "宏观": {
-   "color": "#185FA5",
-   "kw": [
-    "inflation",
-    "gdp",
-    "imf",
-    "economy",
-    "recession",
-    "cpi",
-    "通胀",
-    "经济",
-    "宏观"
-   ]
-  },
-  "美联储": {
-   "color": "#7F77DD",
-   "kw": [
-    "fed ",
-    "federal reserve",
-    "powell",
-    "rate cut",
-    "美联储",
-    "降息",
-    "加息"
-   ]
-  },
-  "地缘": {
-   "color": "#A32D2D",
-   "kw": [
-    "war",
-    "drone",
-    "ukraine",
-    "russia",
-    "israel",
-    "gaza",
-    "missile",
-    "战争",
-    "冲突",
-    "无人机"
-   ]
-  },
-  "人工智能": {
-   "color": "#0F6E56",
-   "kw": [
-    " ai ",
-    "artificial intelligence",
-    "openai",
-    "nvidia",
-    "chip",
-    "人工智能",
-    "大模型",
-    "芯片"
-   ]
-  },
-  "科技": {
-   "color": "#378ADD",
-   "kw": [
-    "tech",
-    "software",
-    "amazon",
-    "apple",
-    "google",
-    "microsoft",
-    "科技",
-    "互联网"
-   ]
-  },
-  "楼市": {
-   "color": "#177E70",
-   "kw": [
-    "housing",
-    "property",
-    "real estate",
-    "mortgage",
-    "楼市",
-    "房地产",
-    "房价"
-   ]
-  }
- },
- "other_tag": {
-  "name": "其他",
-  "color": "#8F6A00"
- },
- "headline_max_per_source": {
-  "gov": 3,
-  "default": 5
- },
- "junk_title_regex": "^(图说|图解|商务预报|商务要闻|要闻|公告|通知|更多|首页)$|\\(Podcast\\)",
- "low_value_regex": "例行记者会|商务预报|图说|图解|工作动态",
- "low_value_factor": 0.5,
- "desc_feeds": [
-  "https://feeds.bloomberg.com/markets/news.rss",
-  "https://feeds.bloomberg.com/politics/news.rss",
-  "https://feeds.bloomberg.com/technology/news.rss",
-  "https://feeds.bloomberg.com/business/news.rss",
-  "https://feeds.bloomberg.com/economics/news.rss"
- ],
- "alt_feeds": [
-  {
-   "name": "BBC",
-   "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
-  },
-  {
-   "name": "BBC",
-   "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
-  },
-  {
-   "name": "卫报",
-   "url": "https://www.theguardian.com/world/rss"
-  },
-  {
-   "name": "卫报",
-   "url": "https://www.theguardian.com/business/rss"
-  },
-  {
-   "name": "CNBC",
-   "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"
-  },
-  {
-   "name": "纽约时报",
-   "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
-  },
-  {
-   "name": "纽约时报",
-   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"
-  },
-  {
-   "name": "卫报",
-   "url": "https://www.theguardian.com/us-news/rss"
-  },
-  {
-   "name": "BBC",
-   "url": "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"
-  },
-  {
-   "name": "CNBC",
-   "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"
-  }
- ],
- "alt_match_hi": 0.3,
- "alt_match_lo": 0.2,
- "verify_model": "Qwen/Qwen3-8B",
- "impact_model": "Qwen/Qwen3-8B",
- "impact_max_items": 70,
- "dept_en": {
-  "财政部": "the Ministry of Finance",
-  "商务部": "the Ministry of Commerce",
-  "外交部": "the Ministry of Foreign Affairs"
- },
- "headline_topic_caps": [
-  {
-   "name": "tariff",
-   "regex": "tariff|关税",
-   "max": 2
-  }
- ],
- "impact_runs": 3
+  "headline_topic_caps": [
+    {
+      "name": "tariff",
+      "regex": "tariff|关税",
+      "max": 2
+    }
+  ],
+  "impact_runs": 3
 }
