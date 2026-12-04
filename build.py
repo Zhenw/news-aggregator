@@ -579,7 +579,21 @@ def _ev_check(k, title, zh="", src=""):
 # 快讯判断:财联社电报/7x24 类一句话行情播报,不作为影响指数依据;其余来源不受影响
 FLASH_HOST = re.compile(r"cls\.cn|jin10\.com|/7x24/", re.I)   # 快讯:财联社、金十、新浪 7x24
 _SSE_WINDOW = timedelta(hours=3)                                   # 上证兜底只用最近 3 小时内的条目(开盘播报、昨日统计不参与)
-_SSE_INDEX = re.compile(r"上证指数|沪指|上证综指|沪深两市|两市|A股收|A股开盘|A股三大指数|三大指数|大盘")   # 必须指向指数/大盘,排除个股与美股
+# 上证依据分桶(借鉴 Global-Market-Newsboard 的分桶思路,规则为本项目自定):
+#   index  大盘指数播报(上证/沪指/三大指数/A股收盘)  -> 可作依据
+#   flow   资金流向(北向资金、主力资金流入流出)      -> 可作依据
+#   policy 政策/监管表态(证监会、央行、降准等)       -> 仅作记录,不作上证依据
+#   other  个股、板块、美股、其他                    -> 不作依据
+_SSE_BUCKET_RE = {
+    "index":  re.compile(r"上证指数|沪指|上证综指|沪深两市|两市|A股收|A股开盘|A股三大指数|三大指数|大盘|深证成指|创业板指"),
+    "flow":   re.compile(r"北向资金|主力资金|融资余额|两融|ETF资金"),
+    "policy": re.compile(r"证监会|央行|降准|降息|国常会|政治局|稳市场|印花税|注册制|退市"),
+}
+_SSE_OK = {"index", "flow"}
+def _sse_bucket(t):
+    for b in ("index", "flow", "policy"):
+        if _SSE_BUCKET_RE[b].search(t): return b
+    return "other"
 _SSE_ASHARE = re.compile(r"上证|沪指|沪深|深证|创业板|科创板|A股|北向资金|三大指数|大盘|股指")
 _CN_POS_RE, _CN_NEG_RE = re.compile(_CN_POS), re.compile(_CN_NEG)
 def _src_url(it):
@@ -699,13 +713,13 @@ def make_impact(items, headline, demo=False):
             flash = _is_flash(it)
             if flash:                                   # 快讯:只认标题里同时含 A 股专属词和方向词的一句话播报
                 t = it["title"] + " " + it.get("zh", "")
-                if NOW - it["dt"] > _SSE_WINDOW or not _SSE_INDEX.search(t): continue
+                if NOW - it["dt"] > _SSE_WINDOW or _sse_bucket(t) not in _SSE_OK: continue
                 if not (_SSE_ASHARE.search(t) and (_CN_POS_RE.search(t) or _CN_NEG_RE.search(t))): continue
                 if _CN_POS_RE.search(t) and _CN_NEG_RE.search(t): continue   # 涨跌并存:方向不明
                 fd = 1 if _CN_POS_RE.search(t) else -1
                 ok = True
             else:
-                if NOW - it["dt"] > _SSE_WINDOW or not _SSE_INDEX.search(it["title"] + " " + it.get("zh", "")): continue
+                if NOW - it["dt"] > _SSE_WINDOW or _sse_bucket(it["title"] + " " + it.get("zh", "")) not in _SSE_OK: continue
                 ok, fd = _ev_check("SSE", it["title"], it.get("zh", ""), _ev_src(it))
                 if not (ok and fd != 0 and _sse_src_ok(_ev_src(it))): continue
             base_t = re.sub(r"\s*(财联社电报|第一财经|财新|新浪财经|7x24|\|.*)$", "", (it.get("zh") or it["title"]))   # 去掉末尾来源后缀再判重
