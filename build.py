@@ -656,6 +656,24 @@ def make_impact(items, headline, demo=False):
         if k == "SSE" and fixed["ev"]: fixed["weak"] = True          # 上证依据来自第一财经/财新标题,统一标为弱依据(放在最后,不被覆盖)
         res.append(fixed)
     base = runs[0]
+    # 上证规则兜底:模型没有给出依据(分数为 0)时,由规则根据第一财经/财新的 A 股标题给 ±1 弱分数
+    for x in res:
+        if x["k"] != "SSE" or x["score"] != 0 or x["ev"]: continue
+        votes = []
+        for it in pool:
+            if it.get("src") != "cnstock": continue
+            ok, fd = _ev_check("SSE", it["title"], it.get("zh", ""), _ev_src(it))
+            if ok and fd != 0 and _sse_src_ok(_ev_src(it)):
+                votes.append((fd, it))
+        up = sum(1 for d_, _ in votes if d_ > 0); dn = sum(1 for d_, _ in votes if d_ < 0)
+        if up == dn or not votes: continue                       # 多空持平或没有标题:保持 0
+        sign = 1 if up > dn else -1
+        picked_v = [it for d_, it in votes if d_ == sign][:3]
+        x["score"] = sign
+        x["ev"] = [{"g": it["gid"], "d": sign, "w": 1, "weak": True} for it in picked_v]
+        x["weak"] = True
+        x["zh"] = "规则依据:第一财经/财新 A 股标题方向一致(%d 条)" % len(picked_v)
+        x["en"] = "Rule-based: %d Yicai/Caixin A-share headlines agree" % len(picked_v)
     print("[impact] %d runs, spread %s" % (len(runs), {x["k"]: sorted(r[0][x["k"]]["score"] for r in runs) for x in res}))
     return {"built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(picked), "items": res, "runs": len(runs), "summary": base[1], "summary_en": base[2]}
 
