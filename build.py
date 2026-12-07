@@ -329,7 +329,7 @@ def same_cluster(a, b):
 
 def build_headline(items):
     win = timedelta(hours=CFG["headline_window_hours"])
-    pool = [it for it in items if NOW - it["dt"] <= win]
+    pool = [it for it in items if NOW - it["dt"] <= win and not is_junk(it["title"])]   # 兜底:缓存回退的旧条目也可能混进报价页类垃圾标题
     clusters = []
     for it in pool:                         # items 已按时间倒序
         tk = tokens(it["title"] + " " + it.get("zh", ""))
@@ -342,7 +342,7 @@ def build_headline(items):
     for c in clusters:
         its = c["items"]
         srcs = {i["src"] for i in its}
-        w = sum(CFG["sources"][i["src"]]["weight"] for i in its)
+        w = sum(CFG["sources"][s]["weight"] for s in srcs)   # 权重按来源去重:同一来源的近重复条目只算一次,避免靠堆条数刷分(多家报道的加成另由 nsrc 项承担)
         newest = max(i["dt"] for i in its)
         age_h = (NOW - newest).total_seconds() / 3600
         decay = 0.5 ** (age_h / 6)           # 半衰期 6 小时

@@ -359,7 +359,7 @@
     "gov": 3,
     "default": 5
   },
-  "junk_title_regex": "^(图说|图解|商务预报|商务要闻|要闻|公告|通知|更多|首页)$|\\(Podcast\\)",
+  "junk_title_regex": "^(图说|图解|商务预报|商务要闻|要闻|公告|通知|更多|首页)$|\\(Podcast\\)|Stock Price & Latest News",
   "low_value_regex": "例行记者会|商务预报|图说|图解|工作动态",
   "low_value_factor": 0.5,
   "desc_feeds": [
