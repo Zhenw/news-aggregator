@@ -79,6 +79,16 @@ button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 #imp .dis{color:var(--muted);font-size:11px;margin-top:8px}
 #imp{scroll-margin-top:210px}
 @media(max-width:640px){#imp{scroll-margin-top:100px}}
+#mkt{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+#mkt h2{font-size:15px;margin:0 0 4px}
+#mktlist{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media (max-width:1000px){#mktlist{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){#mktlist{grid-template-columns:repeat(2,1fr);gap:6px}#mkt{padding:8px 10px}}
+#mkt .up{color:#d9363e}#mkt .dn{color:#1d9e75}
+#mkt .eft{margin-top:10px;font-size:13px}
+#mkt .efl{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px;color:var(--muted);font-size:12px}
+#mkt .efl b{font-weight:600}
+#mkt .dis{color:var(--muted);font-size:11px;margin-top:8px}
 .ic{transition:opacity .15s,border-color .15s,box-shadow .15s}
 .ic.dim{opacity:.35}.ic.hit{border-color:var(--accent);box-shadow:0 0 0 2px rgba(29,158,117,.25)}
 .ic .dl{font-size:11px;font-weight:700;margin-left:6px}
@@ -122,6 +132,7 @@ button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </header>
 <div id="bar" hidden><button id="pprev" aria-label="上一条">⏮</button><button id="pplay" aria-label="暂停">⏸</button><button id="pnext" aria-label="下一条">⏭</button><div class="tx"><b id="pt"></b><span class="sub" id="ps"></span></div><button id="pstop" aria-label="停止">✕</button></div>
 <main>
+  <section id="mkt" hidden><h2>📈 A股行情 <span class="sub" id="mktsub"></span></h2><div id="mktlist"></div><div class="eft" id="mktetf"></div><div class="dis">指数与成交额为最近一次构建时的快照(每 30 分钟更新);ETF 资金为主力净流入(东方财富口径),与收盘后公布的份额净申购口径不同,只作盘中参考,不构成投资建议。</div></section>
   <section id="imp" hidden><h2>📊 品种影响指数 <span class="sub" id="impsub"></span> <button id="impgb" class="chip">关系图</button></h2><div class="sm" id="impsum"></div><div class="impfoc" id="impfoc" hidden><span></span><button id="impfocx" class="chip">清除高亮</button></div><div id="implist"></div><div id="impg" hidden></div><div class="dis">由 AI 仅依据近 24 小时新闻标题自动打分(同一批新闻多次打分取中位数)(-5 利空 ~ +5 利好,红=利好、绿=利空),只反映消息面方向,不是价格预测,不构成投资建议。</div></section>
   <section class="hl" id="hl" hidden><h2>🔥 今日头条 <span class="sub" id="hlsub"></span></h2><ol id="hllist"></ol><button id="hlmore" class="chip" hidden></button></section>
   <div id="list"></div>
@@ -132,7 +143,7 @@ const LS = {read:'nf_read', star:'nf_star', theme:'nf_theme'};
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(e) { return []; } };
 const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let SRC={}, TAGS=[], DATA=[], HEAD=[], META={}, IMP=null;
+let SRC={}, TAGS=[], DATA=[], HEAD=[], META={}, IMP=null, MKT=null;
 const EVMAP=new Map(), OPENEV=new Set(); let FOCUS=null, IGRAPH=false, GH=null;
 let fOpen=innerWidth>640, hlOpen=false; const HL_FOLD=3;
 let selSrc=[], selTag=[], selMin=0, onlyStar=false, bilingual=(function(){try{return localStorage.getItem('nf_bi')!=='0'}catch(e){return true}})(), q='';
@@ -230,6 +241,18 @@ function flags(x){
   if(x.weak) a.push('<span class="wk" title="只有一条依据,或多次打分结果不一致,仅供参考">⚠ 弱依据</span>');
   if(x.runs>1&&x.agree<x.runs) a.push('<span title="多次打分里方向一致的次数">一致 '+x.agree+'/'+x.runs+'</span>');
   return a.length?'<div class="iflag">'+a.join('')+'</div>':'';
+}
+function renderMarket(){
+  const box=document.getElementById('mkt');
+  if(!MKT||!MKT.indices||!MKT.indices.length){box.hidden=true;return;}
+  box.hidden=false;
+  document.getElementById('mktsub').textContent=MKT.time+' 快照'+(MKT.turnover?' · 两市成交 '+(MKT.turnover/1e8).toFixed(0)+' 亿':'');
+  document.getElementById('mktlist').innerHTML=MKT.indices.map(i=>'<div class="ic '+(i.chg>0?'up':i.chg<0?'dn':'ne')+'"><div class="in">'+esc(i.name)+'</div><div class="iv">'+i.price.toFixed(2)+'<span>'+(i.chg>0?'+':'')+(i.chg==null?'—':i.chg.toFixed(2)+'%')+'</span></div><div class="ir2">'+(i.amount?'成交 '+(i.amount/1e8).toFixed(0)+' 亿':'')+'</div></div>').join('');
+  const ef=document.getElementById('mktetf'), fc=v=>v>0?'up':v<0?'dn':'';
+  if(MKT.etfs&&MKT.etfs.length){
+    const tot=MKT.etf_flow||0;
+    ef.innerHTML='<b>宽基 ETF 主力净流入合计 <span class="'+fc(tot)+'">'+(tot>0?'+':'')+(tot/1e8).toFixed(2)+' 亿</span></b><div class="efl">'+MKT.etfs.map(e=>'<span>'+esc(e.name)+' <b class="'+fc(e.flow||0)+'">'+(e.flow==null?'—':(e.flow>0?'+':'')+(e.flow/1e8).toFixed(2)+' 亿')+'</b></span>').join('')+'</div>';
+  } else ef.innerHTML='';
 }
 function renderImpact(){
   const box=document.getElementById('imp');
@@ -422,9 +445,9 @@ const POLL_MS = 5*60*1000;          // 后台刷新间隔
 let lastBuilt='', pollTimer=null;
 function apply(b, notify){
   const old=new Set(DATA.map(i=>i.gid));
-  SRC=b.src;TAGS=b.tags;DATA=b.data;HEAD=b.headline;IMP=b.impact||null;META=b.meta;lastBuilt=META.built;
+  SRC=b.src;TAGS=b.tags;DATA=b.data;HEAD=b.headline;IMP=b.impact||null;MKT=b.market||null;META=b.meta;lastBuilt=META.built;
   document.getElementById('sub').textContent='更新于 '+META.built+' · 共 '+META.n+' 条';
-  paintFilters();renderImpact();renderHeadline();render();
+  paintFilters();renderMarket();renderImpact();renderHeadline();render();
   if(notify){const n=DATA.filter(i=>!old.has(i.gid)).length;
     setLive(n?('✨ 新增 '+n+' 条'):'已是最新');}
 }

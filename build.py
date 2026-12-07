@@ -805,6 +805,57 @@ DEMO_EN = {"财政部等五部门印发《常态化帮扶资金绩效评价办�
            "中国—葡萄牙经贸混委会第11次会议在里斯本召开": "11th China-Portugal Joint Economic and Trade Commission meeting held in Lisbon",
            "外交部发言人主持例行记者会": "Foreign Ministry spokesperson holds regular press briefing"}
 
+# ---------- 行情面板(指数 + 宽基 ETF 资金流,东方财富 push2delay) ----------
+MKT_IDX = [("1", "000001", "上证指数"), ("0", "399001", "深证成指"), ("0", "399006", "创业板指"),
+           ("1", "000688", "科创50"), ("1", "000300", "沪深300"), ("0", "899050", "北证50")]
+MKT_ETF = [("1", "510050"), ("1", "510300"), ("1", "510310"), ("0", "159919"),
+           ("1", "588000"), ("1", "510500"), ("1", "512100"), ("0", "159845")]
+
+def _mf(x):
+    try: return float(x)
+    except Exception: return None
+
+def fetch_market():
+    """行情快照:指数点位/涨跌幅/成交额 + 主要宽基 ETF 的主力净流入(东方财富口径)。
+    与新闻流完全独立:失败返回 None,模板自动隐藏面板,不影响构建。"""
+    secids = ",".join(m + "." + c for m, c, _n in MKT_IDX) + "," + ",".join(m + "." + c for m, c in MKT_ETF)
+    rows, last_err = None, None
+    import time
+    for host in ("push2delay.eastmoney.com", "push2.eastmoney.com", "push2delay.eastmoney.com"):
+        url = (f"https://{host}/api/qt/ulist.np/get?fltt=2&invt=2"
+               "&fields=f12,f13,f14,f2,f3,f6,f62&secids=" + secids)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://quote.eastmoney.com/"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = json.loads(r.read().decode("utf-8", "replace"))
+            rows = {(str(x.get("f13")), str(x.get("f12"))): x for x in (data.get("data") or {}).get("diff") or []}
+            if rows: break
+            last_err = RuntimeError("返回 0 条")
+        except Exception as e:
+            last_err = e
+        time.sleep(3)
+    if not rows:
+        print("[market fail]", str(last_err)[:80]); return None
+    indices = []
+    for m, c, name in MKT_IDX:
+        x = rows.get((m, c))
+        if not x or _mf(x.get("f2")) is None: continue
+        indices.append({"name": name, "price": _mf(x.get("f2")), "chg": _mf(x.get("f3")), "amount": _mf(x.get("f6"))})
+    etfs, flow_total = [], 0.0
+    for m, c in MKT_ETF:
+        x = rows.get((m, c))
+        if not x or _mf(x.get("f2")) is None: continue
+        fl = _mf(x.get("f62"))
+        etfs.append({"code": c, "name": re.sub(r"\s+", "", x.get("f14") or c), "price": _mf(x.get("f2")), "chg": _mf(x.get("f3")), "flow": fl})
+        if fl is not None: flow_total += fl
+    if not indices: return None
+    amt = {i["name"]: i["amount"] for i in indices}
+    turnover = None
+    if amt.get("上证指数") is not None and amt.get("深证成指") is not None:
+        turnover = amt["上证指数"] + amt["深证成指"]
+    print(f"[market] {len(indices)} 指数, {len(etfs)} ETF, ETF主力净流入合计 {flow_total / 1e8:.2f} 亿")
+    return {"indices": indices, "etfs": etfs, "etf_flow": flow_total, "turnover": turnover, "time": NOW.strftime("%Y-%m-%d %H:%M")}
+
 def demo_items():
     base = NOW.replace(second=0, microsecond=0)
     rows = [("reuters","","Fed officials signal patience on rate cuts as inflation stays sticky",5,"美联储官员表示通胀仍具粘性,降息需要耐心"),
@@ -846,10 +897,11 @@ def main():
     if not demo: attach_alt(headline, items)
     headline = make_gists(headline, items, demo)
     impact = make_impact(items, headline, demo)
+    market = None if demo else fetch_market()
     data = [to_record(it, n) for n, it in enumerate(items)]
     tags = [{"k": k, "c": v["color"]} for k, v in CFG["tags"].items()] + [{"k": CFG["other_tag"]["name"], "c": CFG["other_tag"]["color"]}]
     boot = {"src": {k: {"label": v["label"], "color": v["color"]} for k, v in CFG["sources"].items()},
-            "tags": tags, "data": data, "headline": headline, "impact": impact, "meta": {"built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(data)}}
+            "tags": tags, "data": data, "headline": headline, "impact": impact, "market": market, "meta": {"built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(data)}}
     html = (ROOT / "template.html").read_text(encoding="utf-8").replace("/*__BOOT__*/null", json.dumps(boot, ensure_ascii=False))
     out = ROOT / "dist"; out.mkdir(exist_ok=True)
     (out / "index.html").write_text(html, encoding="utf-8")
