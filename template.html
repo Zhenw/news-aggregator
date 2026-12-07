@@ -132,7 +132,7 @@ button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </header>
 <div id="bar" hidden><button id="pprev" aria-label="上一条">⏮</button><button id="pplay" aria-label="暂停">⏸</button><button id="pnext" aria-label="下一条">⏭</button><div class="tx"><b id="pt"></b><span class="sub" id="ps"></span></div><button id="pstop" aria-label="停止">✕</button></div>
 <main>
-  <section id="mkt" hidden><h2>📈 A股行情 <span class="sub" id="mktsub"></span></h2><div id="mktlist"></div><div class="eft" id="mktetf"></div><div class="dis">指数与成交额为最近一次构建时的快照(每 30 分钟更新);ETF 资金为主力净流入(东方财富口径),与收盘后公布的份额净申购口径不同,只作盘中参考,不构成投资建议。</div></section>
+  <section id="mkt" hidden><h2>📈 A股行情 <span class="sub" id="mktsub"></span></h2><div id="mktlist"></div><div class="eft" id="mktetf"></div><div class="dis">指数与成交额为最近一次构建时的快照(每 15 分钟更新);ETF 资金为主力净流入(东方财富口径),与收盘后公布的份额净申购口径不同,只作盘中参考,不构成投资建议。</div></section>
   <section id="imp" hidden><h2>📊 品种影响指数 <span class="sub" id="impsub"></span> <button id="impgb" class="chip">关系图</button></h2><div class="sm" id="impsum"></div><div class="impfoc" id="impfoc" hidden><span></span><button id="impfocx" class="chip">清除高亮</button></div><div id="implist"></div><div id="impg" hidden></div><div class="dis">由 AI 仅依据近 24 小时新闻标题自动打分(同一批新闻多次打分取中位数)(-5 利空 ~ +5 利好,红=利好、绿=利空),只反映消息面方向,不是价格预测,不构成投资建议。</div></section>
   <section class="hl" id="hl" hidden><h2>🔥 今日头条 <span class="sub" id="hlsub"></span></h2><ol id="hllist"></ol><button id="hlmore" class="chip" hidden></button></section>
   <div id="list"></div>
