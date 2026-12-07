@@ -134,6 +134,28 @@
       "src": "cnstock",
       "name": "东方财富快讯",
       "url": "https://newsapi.eastmoney.com/kuaixun/v1/getlist_102_ajaxResult_50_1_.html"
+    },
+    {
+      "src": "cnstock",
+      "name": "财联社电报 (via NewsNow)",
+      "url": "https://newsnow.busiyi.world/api/s?id=cls-telegraph&latest",
+      "flash": true
+    },
+    {
+      "src": "cnstock",
+      "name": "财联社深度 (via NewsNow)",
+      "url": "https://newsnow.busiyi.world/api/s?id=cls-depth&latest"
+    },
+    {
+      "src": "cnstock",
+      "name": "华尔街见闻快讯 (via NewsNow)",
+      "url": "https://newsnow.busiyi.world/api/s?id=wallstreetcn-quick&latest",
+      "flash": true
+    },
+    {
+      "src": "cnstock",
+      "name": "格隆汇 (via NewsNow)",
+      "url": "https://newsnow.busiyi.world/api/s?id=gelonghui&latest"
     }
   ],
   "tags": {

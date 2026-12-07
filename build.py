@@ -97,9 +97,35 @@ def _fetch_eastmoney(feed):
         out.append({"src": feed["src"], "dept": feed.get("dept", ""), "title": title[:80], "url": link, "dt": dt, "desc": (x.get("digest") or "")[:200], "flash": True})   # 快讯式播报,归入快讯分支
     return out
 
+def _fetch_newsnow(feed):
+    """NewsNow 公开 API(JSON):财联社电报/深度、华尔街见闻快讯、格隆汇等源共用。
+    时间为毫秒级 epoch:优先条目的 pubDate,其次 extra.date,最后用整包的 updatedTime 兜底。
+    配置里带 "flash": true 的源(电报、快讯类)按快讯条目处理,与东方财富快讯一致。"""
+    req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        data = json.loads(r.read().decode("utf-8", "replace"))
+    out = []
+    for x in data.get("items") or []:
+        text = re.sub(r"<[^>]+>", "", x.get("title") or "")
+        text = re.sub(r"\s+", " ", text).strip()
+        if not text: continue
+        ms = x.get("pubDate") or (x.get("extra") or {}).get("date") or data.get("updatedTime")
+        if not ms: continue
+        try: dt = datetime.fromtimestamp(float(ms) / 1000, tz=TZ)
+        except Exception: continue
+        link = x.get("url") or x.get("mobileUrl") or ""
+        if not link: continue
+        title = text if len(text) <= 80 else text[:80]
+        if is_junk(title): continue
+        it = {"src": feed["src"], "dept": feed.get("dept", ""), "title": title, "url": link, "dt": dt, "desc": text}
+        if feed.get("flash"): it["flash"] = True
+        out.append(it)
+    return out
+
 def fetch_feed(feed):
     if "jin10.com" in feed["url"]: return _fetch_jin10(feed)     # 金十快讯走 JSON 分支
     if "eastmoney.com" in feed["url"]: return _fetch_eastmoney(feed)   # 东方财富快讯走 JSON 分支,其余源仍走 RSS
+    if "newsnow.busiyi.world" in feed["url"]: return _fetch_newsnow(feed)   # NewsNow 源走 JSON 分支
     req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=20) as r:
         root = ET.fromstring(r.read())
