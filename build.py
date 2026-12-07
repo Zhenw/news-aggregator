@@ -175,6 +175,11 @@ def fetch_all():
         try:
             got = _fetch_retry(fd)
             if not got and cache.get(fd["name"]): raise RuntimeError("返回 0 条(疑似异常空结果)")
+            kw = (CFG["sources"].get(fd["src"]) or {}).get("only_keywords")   # 分类级关键词过滤:配了 only_keywords 的分类只保留标题命中的条目(如热榜只留财经相关)
+            if kw and got:
+                kept = [g for g in got if any(k in g["title"] for k in kw)]
+                print(f"[filter] {fd['name']}: 关键词过滤 {len(got)} -> {len(kept)}")
+                got = kept
             items += got
             cache[fd["name"]] = [dict(g, dt=g["dt"].isoformat()) for g in got]
             print(f"[ok]   {fd['name']}: {len(got)}")
