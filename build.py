@@ -97,35 +97,9 @@ def _fetch_eastmoney(feed):
         out.append({"src": feed["src"], "dept": feed.get("dept", ""), "title": title[:80], "url": link, "dt": dt, "desc": (x.get("digest") or "")[:200], "flash": True})   # 快讯式播报,归入快讯分支
     return out
 
-def _fetch_newsnow(feed):
-    """NewsNow 公开 API(JSON):财联社电报/深度、华尔街见闻快讯、格隆汇等源共用。
-    时间为毫秒级 epoch:优先条目的 pubDate,其次 extra.date,最后用整包的 updatedTime 兜底。
-    配置里带 "flash": true 的源(电报、快讯类)按快讯条目处理,与东方财富快讯一致。"""
-    req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        data = json.loads(r.read().decode("utf-8", "replace"))
-    out = []
-    for x in data.get("items") or []:
-        text = re.sub(r"<[^>]+>", "", x.get("title") or "")
-        text = re.sub(r"\s+", " ", text).strip()
-        if not text: continue
-        ms = x.get("pubDate") or (x.get("extra") or {}).get("date") or data.get("updatedTime")
-        if not ms: continue
-        try: dt = datetime.fromtimestamp(float(ms) / 1000, tz=TZ)
-        except Exception: continue
-        link = x.get("url") or x.get("mobileUrl") or ""
-        if not link: continue
-        title = text if len(text) <= 80 else text[:80]
-        if is_junk(title): continue
-        it = {"src": feed["src"], "dept": feed.get("dept", ""), "title": title, "url": link, "dt": dt, "desc": text}
-        if feed.get("flash"): it["flash"] = True
-        out.append(it)
-    return out
-
 def fetch_feed(feed):
     if "jin10.com" in feed["url"]: return _fetch_jin10(feed)     # 金十快讯走 JSON 分支
     if "eastmoney.com" in feed["url"]: return _fetch_eastmoney(feed)   # 东方财富快讯走 JSON 分支,其余源仍走 RSS
-    if "newsnow.busiyi.world" in feed["url"]: return _fetch_newsnow(feed)   # NewsNow 源走 JSON 分支
     req = urllib.request.Request(feed["url"], headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=20) as r:
         root = ET.fromstring(r.read())
@@ -169,6 +143,9 @@ def fetch_all():
     except Exception: cache = {}
     items, failed = [], []
     for fd in CFG["feeds"]:
+        if fd.get("enabled", True) is False:              # 源开关:enabled=false 时跳过,不删除配置记录
+            print(f"[skip] {fd['name']}: enabled=false")
+            continue
         try:
             got = _fetch_retry(fd)
             if not got and cache.get(fd["name"]): raise RuntimeError("返回 0 条(疑似异常空结果)")
@@ -329,7 +306,7 @@ def same_cluster(a, b):
 
 def build_headline(items):
     win = timedelta(hours=CFG["headline_window_hours"])
-    pool = [it for it in items if NOW - it["dt"] <= win and not is_junk(it["title"])]   # 兜底:缓存回退的旧条目也可能混进报价页类垃圾标题
+    pool = [it for it in items if NOW - it["dt"] <= win]
     clusters = []
     for it in pool:                         # items 已按时间倒序
         tk = tokens(it["title"] + " " + it.get("zh", ""))
@@ -342,7 +319,7 @@ def build_headline(items):
     for c in clusters:
         its = c["items"]
         srcs = {i["src"] for i in its}
-        w = sum(CFG["sources"][s]["weight"] for s in srcs)   # 权重按来源去重:同一来源的近重复条目只算一次,避免靠堆条数刷分(多家报道的加成另由 nsrc 项承担)
+        w = sum(CFG["sources"][i["src"]]["weight"] for i in its)
         newest = max(i["dt"] for i in its)
         age_h = (NOW - newest).total_seconds() / 3600
         decay = 0.5 ** (age_h / 6)           # 半衰期 6 小时
@@ -805,57 +782,6 @@ DEMO_EN = {"财政部等五部门印发《常态化帮扶资金绩效评价办�
            "中国—葡萄牙经贸混委会第11次会议在里斯本召开": "11th China-Portugal Joint Economic and Trade Commission meeting held in Lisbon",
            "外交部发言人主持例行记者会": "Foreign Ministry spokesperson holds regular press briefing"}
 
-# ---------- 行情面板(指数 + 宽基 ETF 资金流,东方财富 push2delay) ----------
-MKT_IDX = [("1", "000001", "上证指数"), ("0", "399001", "深证成指"), ("0", "399006", "创业板指"),
-           ("1", "000688", "科创50"), ("1", "000300", "沪深300"), ("0", "899050", "北证50")]
-MKT_ETF = [("1", "510050"), ("1", "510300"), ("1", "510310"), ("0", "159919"),
-           ("1", "588000"), ("1", "510500"), ("1", "512100"), ("0", "159845")]
-
-def _mf(x):
-    try: return float(x)
-    except Exception: return None
-
-def fetch_market():
-    """行情快照:指数点位/涨跌幅/成交额 + 主要宽基 ETF 的主力净流入(东方财富口径)。
-    与新闻流完全独立:失败返回 None,模板自动隐藏面板,不影响构建。"""
-    secids = ",".join(m + "." + c for m, c, _n in MKT_IDX) + "," + ",".join(m + "." + c for m, c in MKT_ETF)
-    rows, last_err = None, None
-    import time
-    for host in ("push2delay.eastmoney.com", "push2.eastmoney.com", "push2delay.eastmoney.com"):
-        url = (f"https://{host}/api/qt/ulist.np/get?fltt=2&invt=2"
-               "&fields=f12,f13,f14,f2,f3,f6,f62&secids=" + secids)
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://quote.eastmoney.com/"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                data = json.loads(r.read().decode("utf-8", "replace"))
-            rows = {(str(x.get("f13")), str(x.get("f12"))): x for x in (data.get("data") or {}).get("diff") or []}
-            if rows: break
-            last_err = RuntimeError("返回 0 条")
-        except Exception as e:
-            last_err = e
-        time.sleep(3)
-    if not rows:
-        print("[market fail]", str(last_err)[:80]); return None
-    indices = []
-    for m, c, name in MKT_IDX:
-        x = rows.get((m, c))
-        if not x or _mf(x.get("f2")) is None: continue
-        indices.append({"name": name, "price": _mf(x.get("f2")), "chg": _mf(x.get("f3")), "amount": _mf(x.get("f6"))})
-    etfs, flow_total = [], 0.0
-    for m, c in MKT_ETF:
-        x = rows.get((m, c))
-        if not x or _mf(x.get("f2")) is None: continue
-        fl = _mf(x.get("f62"))
-        etfs.append({"code": c, "name": re.sub(r"\s+", "", x.get("f14") or c), "price": _mf(x.get("f2")), "chg": _mf(x.get("f3")), "flow": fl})
-        if fl is not None: flow_total += fl
-    if not indices: return None
-    amt = {i["name"]: i["amount"] for i in indices}
-    turnover = None
-    if amt.get("上证指数") is not None and amt.get("深证成指") is not None:
-        turnover = amt["上证指数"] + amt["深证成指"]
-    print(f"[market] {len(indices)} 指数, {len(etfs)} ETF, ETF主力净流入合计 {flow_total / 1e8:.2f} 亿")
-    return {"indices": indices, "etfs": etfs, "etf_flow": flow_total, "turnover": turnover, "time": NOW.strftime("%Y-%m-%d %H:%M")}
-
 def demo_items():
     base = NOW.replace(second=0, microsecond=0)
     rows = [("reuters","","Fed officials signal patience on rate cuts as inflation stays sticky",5,"美联储官员表示通胀仍具粘性,降息需要耐心"),
@@ -897,11 +823,10 @@ def main():
     if not demo: attach_alt(headline, items)
     headline = make_gists(headline, items, demo)
     impact = make_impact(items, headline, demo)
-    market = None if demo else fetch_market()
     data = [to_record(it, n) for n, it in enumerate(items)]
     tags = [{"k": k, "c": v["color"]} for k, v in CFG["tags"].items()] + [{"k": CFG["other_tag"]["name"], "c": CFG["other_tag"]["color"]}]
     boot = {"src": {k: {"label": v["label"], "color": v["color"]} for k, v in CFG["sources"].items()},
-            "tags": tags, "data": data, "headline": headline, "impact": impact, "market": market, "meta": {"built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(data)}}
+            "tags": tags, "data": data, "headline": headline, "impact": impact, "meta": {"built": NOW.strftime("%Y-%m-%d %H:%M"), "n": len(data)}}
     html = (ROOT / "template.html").read_text(encoding="utf-8").replace("/*__BOOT__*/null", json.dumps(boot, ensure_ascii=False))
     out = ROOT / "dist"; out.mkdir(exist_ok=True)
     (out / "index.html").write_text(html, encoding="utf-8")
