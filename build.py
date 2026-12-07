@@ -169,6 +169,9 @@ def fetch_all():
     except Exception: cache = {}
     items, failed = [], []
     for fd in CFG["feeds"]:
+        if fd.get("enabled", True) is False:              # 源开关:enabled=false 时跳过,不删除配置记录
+            print(f"[skip] {fd['name']}: enabled=false")
+            continue
         try:
             got = _fetch_retry(fd)
             if not got and cache.get(fd["name"]): raise RuntimeError("返回 0 条(疑似异常空结果)")
