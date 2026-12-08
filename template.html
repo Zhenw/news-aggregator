@@ -132,7 +132,7 @@ button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </header>
 <div id="bar" hidden><button id="pprev" aria-label="上一条">⏮</button><button id="pplay" aria-label="暂停">⏸</button><button id="pnext" aria-label="下一条">⏭</button><div class="tx"><b id="pt"></b><span class="sub" id="ps"></span></div><button id="pstop" aria-label="停止">✕</button></div>
 <main>
-  <section id="mkt" hidden><h2>📈 A股行情 <span class="sub" id="mktsub"></span></h2><div id="mktlist"></div><div class="eft" id="mktetf"></div><div class="dis">指数与成交额为最近一次构建时的快照(每 15 分钟更新);ETF 资金为主力净流入(东方财富口径),与收盘后公布的份额净申购口径不同,只作盘中参考,不构成投资建议。</div></section>
+  <section id="mkt" hidden><h2>📈 A股行情 <span class="sub" id="mktsub"></span></h2><div id="mktlist"></div><div class="eft" id="mktetf"></div><div class="dis">指数与成交额为实时行情(腾讯,网页端每 30 秒刷新,加载失败时显示构建快照);ETF 资金为主力净流入(东方财富口径,构建时快照),与收盘后公布的份额净申购口径不同,只作盘中参考,不构成投资建议。</div></section>
   <section id="imp" hidden><h2>📊 品种影响指数 <span class="sub" id="impsub"></span> <button id="impgb" class="chip">关系图</button></h2><div class="sm" id="impsum"></div><div class="impfoc" id="impfoc" hidden><span></span><button id="impfocx" class="chip">清除高亮</button></div><div id="implist"></div><div id="impg" hidden></div><div class="dis">由 AI 仅依据近 24 小时新闻标题自动打分(同一批新闻多次打分取中位数)(-5 利空 ~ +5 利好,红=利好、绿=利空),只反映消息面方向,不是价格预测,不构成投资建议。</div></section>
   <section class="hl" id="hl" hidden><h2>🔥 今日头条 <span class="sub" id="hlsub"></span></h2><ol id="hllist"></ol><button id="hlmore" class="chip" hidden></button></section>
   <div id="list"></div>
@@ -246,7 +246,7 @@ function renderMarket(){
   const box=document.getElementById('mkt');
   if(!MKT||!MKT.indices||!MKT.indices.length){box.hidden=true;return;}
   box.hidden=false;
-  document.getElementById('mktsub').textContent=MKT.time+' 快照'+(MKT.turnover?' · 两市成交 '+(MKT.turnover/1e8).toFixed(0)+' 亿':'');
+  document.getElementById('mktsub').textContent=MKT.time+(MKT.live?'':' 快照')+(MKT.turnover?' · 两市成交 '+(MKT.turnover/1e8).toFixed(0)+' 亿':'');
   document.getElementById('mktlist').innerHTML=MKT.indices.map(i=>'<div class="ic '+(i.chg>0?'up':i.chg<0?'dn':'ne')+'"><div class="in">'+esc(i.name)+'</div><div class="iv">'+i.price.toFixed(2)+'<span>'+(i.chg>0?'+':'')+(i.chg==null?'—':i.chg.toFixed(2)+'%')+'</span></div><div class="ir2">'+(i.amount?'成交 '+(i.amount/1e8).toFixed(0)+' 亿':'')+'</div></div>').join('');
   const ef=document.getElementById('mktetf'), fc=v=>v>0?'up':v<0?'dn':'';
   if(MKT.etfs&&MKT.etfs.length){
@@ -254,6 +254,43 @@ function renderMarket(){
     ef.innerHTML='<b>宽基 ETF 主力净流入合计 <span class="'+fc(tot)+'">'+(tot>0?'+':'')+(tot/1e8).toFixed(2)+' 亿</span></b><div class="efl">'+MKT.etfs.map(e=>'<span>'+esc(e.name)+' <b class="'+fc(e.flow||0)+'">'+(e.flow==null?'—':(e.flow>0?'+':'')+(e.flow/1e8).toFixed(2)+' 亿')+'</b></span>').join('')+'</div>';
   } else ef.innerHTML='';
 }
+// ---------- 行情网页端实时刷新(腾讯行情脚本加载,跨域可用;失败则保留构建快照) ----------
+const MKT_CODES=[['sh000001','上证指数'],['sz399001','深证成指'],['sz399006','创业板指'],['sh000688','科创50'],['sh000300','沪深300'],['bj899050','北证50']];
+function liveQuotes(){
+  if(!MKT||!MKT.indices||!MKT.indices.length)return;
+  const sc=document.createElement('script');
+  sc.charset='gbk';
+  sc.src='https://qt.gtimg.cn/q='+MKT_CODES.map(c=>'s_'+c[0]).join(',')+'&_t='+Date.now();
+  sc.onload=()=>{
+    try{
+      let hit=false;
+      const idx=MKT.indices.map(i=>{
+        const code=(MKT_CODES.find(c=>c[1]===i.name)||[])[0];
+        const raw=code?window['v_s_'+code]:null;
+        if(!raw)return i;
+        const f=String(raw).split('~');
+        const price=parseFloat(f[3]), chg=parseFloat(f[5]), amt=parseFloat(f[7]);
+        if(!isFinite(price))return i;
+        hit=true;
+        return {name:i.name, price:price, chg:isFinite(chg)?chg:i.chg, amount:isFinite(amt)?amt*1e4:i.amount};
+      });
+      if(hit){
+        const amt={}; idx.forEach(i=>amt[i.name]=i.amount);
+        MKT.indices=idx;
+        if(amt['上证指数']&&amt['深证成指'])MKT.turnover=amt['上证指数']+amt['深证成指'];
+        const d=new Date(), p=n=>String(n).padStart(2,'0');
+        MKT.time='实时 '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+        MKT.live=true;
+        renderMarket();
+      }
+    }catch(e){}
+    sc.remove();
+  };
+  sc.onerror=()=>sc.remove();
+  document.head.appendChild(sc);
+}
+setInterval(liveQuotes,30000);
+setTimeout(liveQuotes,1500);
 function renderImpact(){
   const box=document.getElementById('imp');
   if(!IMP||!IMP.items||!IMP.items.length){box.hidden=true;return;}
